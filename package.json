@@ -1,0 +1,17 @@
+{
+  "name": "santri-al-hajj",
+  "version": "1.0.0",
+  "description": "Aplikasi PWA pencatatan setoran hafalan dan bacaan santri Masjid Al-Hajj dengan laporan WhatsApp orang tua",
+  "main": "src/server.js",
+  "engines": {
+    "node": ">=22.5.0"
+  },
+  "scripts": {
+    "start": "node src/server.js",
+    "generate-icons": "node scripts/generate-icons.js"
+  },
+  "dependencies": {
+    "dotenv": "^16.4.7",
+    "express": "^4.21.2"
+  }
+}

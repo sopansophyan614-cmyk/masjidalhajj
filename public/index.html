@@ -1,0 +1,324 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>Santri Masjid Al-Hajj</title>
+
+  <!-- PWA & iPhone App Store Style Meta Tags -->
+  <link rel="manifest" href="/manifest.json" />
+  <meta name="theme-color" content="#0B7A5C" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="Al-Hajj" />
+  <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
+  <link rel="icon" type="image/png" href="/icons/icon-192.png" />
+
+  <link rel="stylesheet" href="/css/ios.css" />
+</head>
+<body>
+  <div id="ios-toast" class="ios-toast hidden" role="status" aria-live="polite"></div>
+
+  <!-- LAYAR LOGIN USTADZ / PENGAJAR -->
+  <main id="login-screen" class="login-screen hidden">
+    <div class="login-card-wrap">
+      <div class="login-hero">
+        <img src="/icons/icon-192.png" alt="Logo Masjid Al-Hajj" class="app-logo-img" />
+        <h1>Masjid Al-Hajj</h1>
+        <p>Buku Setoran Hafalan &amp; Bacaan Santri</p>
+      </div>
+
+      <form id="login-form" class="ios-inset-group">
+        <div class="ios-input-row">
+          <label for="login-username">Username</label>
+          <input
+            id="login-username"
+            type="text"
+            autocomplete="username"
+            placeholder="contoh: ustadz"
+            required
+          />
+        </div>
+        <div class="ios-input-row">
+          <label for="login-password">Password</label>
+          <input
+            id="login-password"
+            type="password"
+            autocomplete="current-password"
+            placeholder="Masukkan password"
+            required
+          />
+        </div>
+        <div class="login-actions">
+          <button type="submit" id="login-submit-btn" class="ios-btn ios-btn-primary">
+            Masuk ke Aplikasi
+          </button>
+        </div>
+      </form>
+
+      <div class="login-hint-box">
+        <strong>Akun Awal Pengajar:</strong><br />
+        Username: <code>ustadz</code> &bull; Password: <code>alhajj123</code>
+      </div>
+    </div>
+  </main>
+
+  <!-- SHELL UTAMA APLIKASI (GAYA IPHONE) -->
+  <div id="app-shell" class="app-shell hidden">
+    <!-- Top Navigation Bar Ala iOS -->
+    <header class="ios-navbar">
+      <div class="ios-navbar-inner">
+        <div class="navbar-left">
+          <img src="/icons/icon-192.png" alt="Al-Hajj" class="navbar-mini-icon" />
+          <div>
+            <div class="navbar-title" id="navbar-title">Beranda</div>
+            <div class="navbar-subtitle" id="navbar-subtitle">Masjid Al-Hajj</div>
+          </div>
+        </div>
+        <div class="navbar-actions">
+          <button type="button" id="btn-install-pwa" class="ios-pill-btn hidden" title="Instal Aplikasi">
+            + Instal
+          </button>
+          <button type="button" id="btn-account-sheet" class="ios-avatar-btn" title="Akun Pengajar">
+            <span id="ustadz-initial">U</span>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Konten Halaman per Tab -->
+    <main class="ios-content">
+      <!-- TAB 1: BERANDA -->
+      <section id="tab-beranda" class="tab-panel active">
+        <div class="ios-large-title-wrap">
+          <p class="ios-date-kicker" id="today-date-label">Hari ini</p>
+          <h2 class="ios-large-title">Assalamu'alaikum</h2>
+        </div>
+
+        <!-- Banner Instal PWA jika belum terinstal -->
+        <div id="pwa-install-banner" class="ios-card pwa-banner hidden">
+          <div class="pwa-banner-text">
+            <strong>Pasang di Layar Utama HP</strong>
+            <span>Buka lebih cepat layaknya aplikasi App Store tanpa bar browser.</span>
+          </div>
+          <button type="button" id="btn-banner-install" class="ios-btn-small">Pasang</button>
+        </div>
+
+        <!-- Ringkasan Statistik Hari Ini -->
+        <div class="stats-grid">
+          <div class="stat-card">
+            <span class="stat-label">Setoran Hari Ini</span>
+            <strong class="stat-value" id="stat-hari-ini">0</strong>
+            <span class="stat-foot" id="stat-breakdown">0 Hafalan &bull; 0 Bacaan</span>
+          </div>
+          <div class="stat-card">
+            <span class="stat-label">Total Santri</span>
+            <strong class="stat-value" id="stat-total-santri">0</strong>
+            <span class="stat-foot" id="stat-wa-sent">0 laporan terkirim WA</span>
+          </div>
+        </div>
+
+        <!-- Tombol Aksi Cepat -->
+        <div class="quick-actions-row">
+          <button type="button" id="btn-quick-hafalan" class="quick-action-card accent-emerald">
+            <span class="qa-icon">📖</span>
+            <span class="qa-title">Catat Hafalan</span>
+            <span class="qa-sub">Setoran Tahfidz</span>
+          </button>
+          <button type="button" id="btn-quick-bacaan" class="quick-action-card accent-blue">
+            <span class="qa-icon">🕌</span>
+            <span class="qa-title">Catat Bacaan</span>
+            <span class="qa-sub">Iqro / Tilawah</span>
+          </button>
+        </div>
+
+        <!-- Daftar Setoran Terbaru -->
+        <div class="ios-section-header">
+          <h3>Setoran Terbaru</h3>
+          <button type="button" class="ios-link-btn" data-go-tab="riwayat">Lihat Semua</button>
+        </div>
+        <div id="dashboard-recent-list" class="ios-list-card">
+          <div class="empty-state">Memuat data...</div>
+        </div>
+      </section>
+
+      <!-- TAB 2: CATAT SETORAN -->
+      <section id="tab-setoran" class="tab-panel">
+        <div class="ios-large-title-wrap">
+          <h2 class="ios-large-title">Catat Setoran</h2>
+        </div>
+
+        <form id="setoran-form">
+          <!-- Segmented Control iOS: Hafalan vs Bacaan -->
+          <div class="ios-segmented" role="tablist" aria-label="Jenis Setoran">
+            <button type="button" class="seg-btn active" data-jenis="hafalan">Hafalan (Tahfidz)</button>
+            <button type="button" class="seg-btn" data-jenis="bacaan">Bacaan (Iqro/Tilawah)</button>
+          </div>
+
+          <div class="ios-section-label">DATA SANTRI &amp; TANGGAL</div>
+          <div class="ios-inset-group">
+            <div class="ios-input-row">
+              <label for="setoran-santri">Santri</label>
+              <select id="setoran-santri" required>
+                <option value="">-- Pilih Santri --</option>
+              </select>
+            </div>
+            <div class="ios-input-row">
+              <label for="setoran-tanggal">Tanggal</label>
+              <input id="setoran-tanggal" type="date" required />
+            </div>
+          </div>
+
+          <!-- Bagian Khusus Hafalan -->
+          <div id="field-group-hafalan">
+            <div class="ios-section-label">CAPAIAN HAFALAN</div>
+            <div class="ios-inset-group">
+              <div class="ios-input-row">
+                <label for="hafalan-surat">Nama Surat</label>
+                <input
+                  id="hafalan-surat"
+                  type="text"
+                  list="daftar-surat-quran"
+                  placeholder="Pilih atau ketik nama surat"
+                />
+                <datalist id="daftar-surat-quran"></datalist>
+              </div>
+              <div class="ios-input-row">
+                <label for="hafalan-ayat">Ayat</label>
+                <input id="hafalan-ayat" type="text" placeholder="contoh: Ayat 1 - 15" />
+              </div>
+            </div>
+          </div>
+
+          <!-- Bagian Khusus Bacaan -->
+          <div id="field-group-bacaan" class="hidden">
+            <div class="ios-section-label">CAPAIAN BACAAN</div>
+            <div class="ios-inset-group">
+              <div class="ios-input-row">
+                <label for="bacaan-jilid">Jenis / Jilid</label>
+                <select id="bacaan-jilid">
+                  <option value="Iqro Jilid 1">Iqro Jilid 1</option>
+                  <option value="Iqro Jilid 2">Iqro Jilid 2</option>
+                  <option value="Iqro Jilid 3">Iqro Jilid 3</option>
+                  <option value="Iqro Jilid 4">Iqro Jilid 4</option>
+                  <option value="Iqro Jilid 5">Iqro Jilid 5</option>
+                  <option value="Iqro Jilid 6">Iqro Jilid 6</option>
+                  <option value="Tilawah Al-Qur'an">Tilawah Al-Qur'an</option>
+                </select>
+              </div>
+              <div class="ios-input-row">
+                <label for="bacaan-halaman">Halaman / Ayat</label>
+                <input id="bacaan-halaman" type="text" placeholder="contoh: Halaman 12 - 14" />
+              </div>
+            </div>
+          </div>
+
+          <!-- Predikat & Catatan -->
+          <div class="ios-section-label">PENILAIAN USTADZ</div>
+          <div class="ios-card predikat-card">
+            <div class="predikat-pills" id="predikat-pills">
+              <button type="button" class="predikat-pill active" data-val="Mumtaz">🌟 Mumtaz</button>
+              <button type="button" class="predikat-pill" data-val="Lancar">✅ Lancar</button>
+              <button type="button" class="predikat-pill" data-val="Perlu Murojaah">🔁 Perlu Murojaah</button>
+            </div>
+            <textarea
+              id="setoran-catatan"
+              rows="3"
+              placeholder="Catatan tambahan untuk orang tua (opsional)..."
+            ></textarea>
+          </div>
+
+          <div class="form-submit-stack">
+            <button type="submit" data-mode="wa" class="ios-btn ios-btn-wa">
+              💬 Simpan &amp; Kirim ke WhatsApp Ortu
+            </button>
+            <button type="button" id="btn-simpan-saja" class="ios-btn ios-btn-secondary">
+              Simpan Saja (Tanpa Buka WA)
+            </button>
+          </div>
+        </form>
+      </section>
+
+      <!-- TAB 3: DATA SANTRI -->
+      <section id="tab-santri" class="tab-panel">
+        <div class="ios-large-title-wrap flex-between">
+          <h2 class="ios-large-title">Data Santri</h2>
+          <button type="button" id="btn-add-santri" class="ios-btn-small">+ Tambah</button>
+        </div>
+
+        <div class="ios-search-bar">
+          <span class="search-icon">🔍</span>
+          <input
+            id="santri-search-input"
+            type="search"
+            placeholder="Cari nama santri, kelompok, atau orang tua..."
+          />
+        </div>
+
+        <div id="santri-list" class="ios-list-card">
+          <div class="empty-state">Memuat daftar santri...</div>
+        </div>
+      </section>
+
+      <!-- TAB 4: RIWAYAT PROGRES -->
+      <section id="tab-riwayat" class="tab-panel">
+        <div class="ios-large-title-wrap">
+          <h2 class="ios-large-title">Riwayat</h2>
+        </div>
+
+        <div class="riwayat-filters">
+          <div class="ios-segmented small" id="riwayat-jenis-filter">
+            <button type="button" class="seg-btn active" data-filter="">Semua</button>
+            <button type="button" class="seg-btn" data-filter="hafalan">Hafalan</button>
+            <button type="button" class="seg-btn" data-filter="bacaan">Bacaan</button>
+          </div>
+          <select id="riwayat-santri-filter" class="ios-filter-select">
+            <option value="">Semua Santri</option>
+          </select>
+        </div>
+
+        <div id="riwayat-list" class="ios-list-card">
+          <div class="empty-state">Memuat riwayat setoran...</div>
+        </div>
+      </section>
+    </main>
+
+    <!-- Bottom Tab Bar Ala iPhone (iOS) -->
+    <nav class="ios-tabbar" aria-label="Navigasi Utama">
+      <button type="button" class="tab-item active" data-tab="beranda">
+        <span class="tab-icon">🏠</span>
+        <span class="tab-label">Beranda</span>
+      </button>
+      <button type="button" class="tab-item" data-tab="setoran">
+        <span class="tab-icon">✍️</span>
+        <span class="tab-label">Setoran</span>
+      </button>
+      <button type="button" class="tab-item" data-tab="santri">
+        <span class="tab-icon">👥</span>
+        <span class="tab-label">Santri</span>
+      </button>
+      <button type="button" class="tab-item" data-tab="riwayat">
+        <span class="tab-icon">📜</span>
+        <span class="tab-label">Riwayat</span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- BOTTOM SHEET MODAL ALA IPHONE -->
+  <div id="ios-sheet-backdrop" class="ios-sheet-backdrop hidden" aria-hidden="true">
+    <div class="ios-sheet" role="dialog" aria-modal="true">
+      <div class="ios-sheet-handle"></div>
+      <div class="ios-sheet-header">
+        <button type="button" id="sheet-close-btn" class="ios-link-btn">Tutup</button>
+        <h3 id="sheet-title">Modal</h3>
+        <div style="width: 48px;"></div>
+      </div>
+      <div id="sheet-body" class="ios-sheet-body"></div>
+    </div>
+  </div>
+
+  <script src="/js/api.js"></script>
+  <script src="/js/whatsapp.js"></script>
+  <script src="/js/app.js"></script>
+</body>
+</html>

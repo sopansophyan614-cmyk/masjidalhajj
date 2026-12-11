@@ -1,0 +1,18 @@
+services:
+  - type: web
+    name: santri-al-hajj
+    runtime: docker
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: SESSION_SECRET
+        generateValue: true
+      - key: DATABASE_PATH
+        value: /app/data/santri_al_hajj.sqlite
+      - key: DEFAULT_USTADZ_NAMA
+        value: Ustadz Ahmad
+      - key: DEFAULT_USTADZ_USERNAME
+        value: ustadz
+      - key: DEFAULT_USTADZ_PASSWORD
+        value: alhajj123
