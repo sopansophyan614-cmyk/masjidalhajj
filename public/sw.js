@@ -1,4 +1,4 @@
-const CACHE_NAME = 'al-hajj-pwa-v1';
+const CACHE_NAME = 'al-hajj-pwa-v2';
 const APP_SHELL = [
   '/',
   '/index.html',
@@ -6,6 +6,7 @@ const APP_SHELL = [
   '/css/ios.css',
   '/js/api.js',
   '/js/whatsapp.js',
+  '/js/quran-data.js',
   '/js/app.js',
   '/icons/icon-192.png',
   '/icons/icon-512.png',

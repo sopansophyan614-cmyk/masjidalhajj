@@ -429,6 +429,30 @@ html, body {
   min-width: 0;
 }
 
+.ios-range-selects {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  flex: 1;
+}
+
+.ios-range-selects select {
+  flex: 0 0 auto;
+  min-width: 64px;
+  padding: 6px 10px;
+  border-radius: 9px;
+  background: rgba(118, 118, 128, 0.12);
+  text-align: center;
+  font-weight: 600;
+}
+
+.range-sep {
+  font-size: 13px;
+  color: var(--ios-secondary);
+  font-weight: 500;
+}
+
 /* Segmented Control iOS */
 .ios-segmented {
   display: flex;

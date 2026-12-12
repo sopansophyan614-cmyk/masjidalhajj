@@ -174,18 +174,16 @@
             <div class="ios-section-label">CAPAIAN HAFALAN</div>
             <div class="ios-inset-group">
               <div class="ios-input-row">
-                <label for="hafalan-surat">Nama Surat</label>
-                <input
-                  id="hafalan-surat"
-                  type="text"
-                  list="daftar-surat-quran"
-                  placeholder="Pilih atau ketik nama surat"
-                />
-                <datalist id="daftar-surat-quran"></datalist>
+                <label for="hafalan-surat">Nama Surah</label>
+                <select id="hafalan-surat"></select>
               </div>
               <div class="ios-input-row">
-                <label for="hafalan-ayat">Ayat</label>
-                <input id="hafalan-ayat" type="text" placeholder="contoh: Ayat 1 - 15" />
+                <label for="hafalan-ayat-mulai">Nomor Ayat</label>
+                <div class="ios-range-selects">
+                  <select id="hafalan-ayat-mulai" aria-label="Ayat Mulai"></select>
+                  <span class="range-sep">s/d</span>
+                  <select id="hafalan-ayat-sampai" aria-label="Ayat Sampai"></select>
+                </div>
               </div>
             </div>
           </div>
@@ -207,8 +205,12 @@
                 </select>
               </div>
               <div class="ios-input-row">
-                <label for="bacaan-halaman">Halaman / Ayat</label>
-                <input id="bacaan-halaman" type="text" placeholder="contoh: Halaman 12 - 14" />
+                <label for="bacaan-halaman-mulai">Halaman</label>
+                <div class="ios-range-selects">
+                  <select id="bacaan-halaman-mulai" aria-label="Halaman Mulai"></select>
+                  <span class="range-sep">s/d</span>
+                  <select id="bacaan-halaman-sampai" aria-label="Halaman Sampai"></select>
+                </div>
               </div>
             </div>
           </div>
@@ -319,6 +321,7 @@
 
   <script src="/js/api.js"></script>
   <script src="/js/whatsapp.js"></script>
+  <script src="/js/quran-data.js"></script>
   <script src="/js/app.js"></script>
 </body>
 </html>

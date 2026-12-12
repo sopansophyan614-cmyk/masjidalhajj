@@ -4,16 +4,7 @@
 (function () {
   const API = window.AlHajjAPI;
   const WA = window.AlHajjWA;
-
-  const DAFTAR_SURAT = [
-    "Al-Fatihah", "An-Naba'", "An-Nazi'at", "'Abasa", "At-Takwir", "Al-Infitar",
-    "Al-Mutaffifin", "Al-Insyiqaq", "Al-Buruj", "At-Tariq", "Al-A'la", "Al-Ghasyiyah",
-    "Al-Fajr", "Al-Balad", "Asy-Syams", "Al-Lail", "Ad-Duha", "Al-Insyirah",
-    "At-Tin", "Al-'Alaq", "Al-Qadr", "Al-Bayyinah", "Az-Zalzalah", "Al-'Adiyat",
-    "Al-Qari'ah", "At-Takasur", "Al-'Asr", "Al-Humazah", "Al-Fil", "Quraisy",
-    "Al-Ma'un", "Al-Kausar", "Al-Kafirun", "An-Nasr", "Al-Lahab", "Al-Ikhlas",
-    "Al-Falaq", "An-Nas", "Al-Mulk", "Yasin", "Ar-Rahman", "Al-Waqi'ah", "Al-Kahfi",
-  ];
+  const QURAN_SURAH = window.QURAN_SURAH || [];
 
   const state = {
     ustadz: null,
@@ -46,9 +37,11 @@
     setoranSantri: document.getElementById('setoran-santri'),
     setoranTanggal: document.getElementById('setoran-tanggal'),
     hafalanSurat: document.getElementById('hafalan-surat'),
-    hafalanAyat: document.getElementById('hafalan-ayat'),
+    hafalanAyatMulai: document.getElementById('hafalan-ayat-mulai'),
+    hafalanAyatSampai: document.getElementById('hafalan-ayat-sampai'),
     bacaanJilid: document.getElementById('bacaan-jilid'),
-    bacaanHalaman: document.getElementById('bacaan-halaman'),
+    bacaanHalamanMulai: document.getElementById('bacaan-halaman-mulai'),
+    bacaanHalamanSampai: document.getElementById('bacaan-halaman-sampai'),
     setoranCatatan: document.getElementById('setoran-catatan'),
     fieldGroupHafalan: document.getElementById('field-group-hafalan'),
     fieldGroupBacaan: document.getElementById('field-group-bacaan'),
@@ -126,9 +119,44 @@
     el.fieldGroupBacaan.classList.toggle('hidden', jenis !== 'bacaan');
   }
 
-  function populateSuratDatalist() {
-    const dl = document.getElementById('daftar-surat-quran');
-    dl.innerHTML = DAFTAR_SURAT.map((s) => `<option value="${escapeHtml(s)}"></option>`).join('');
+  function buildNumberOptions(max) {
+    let html = '';
+    for (let i = 1; i <= max; i++) {
+      html += `<option value="${i}">${i}</option>`;
+    }
+    return html;
+  }
+
+  function populateAyatDropdowns(namaSurah) {
+    const found = QURAN_SURAH.find((s) => s.nama === namaSurah) || QURAN_SURAH[0];
+    const maxAyat = found ? found.ayat : 7;
+    const options = buildNumberOptions(maxAyat);
+    el.hafalanAyatMulai.innerHTML = options;
+    el.hafalanAyatSampai.innerHTML = options;
+    el.hafalanAyatMulai.value = '1';
+    el.hafalanAyatSampai.value = String(Math.min(5, maxAyat));
+  }
+
+  function populateSurahDropdown() {
+    el.hafalanSurat.innerHTML = QURAN_SURAH.map(
+      (s) =>
+        `<option value="${escapeHtml(s.nama)}">${s.nomor}. ${escapeHtml(s.nama)} (${s.ayat} ayat)</option>`
+    ).join('');
+    // Default ke An-Naba' jika tersedia agar praktis untuk tahfidz Juz 30
+    const defaultSurah = QURAN_SURAH.find((s) => s.nama === "An-Naba'") || QURAN_SURAH[0];
+    if (defaultSurah) {
+      el.hafalanSurat.value = defaultSurah.nama;
+      populateAyatDropdowns(defaultSurah.nama);
+    }
+  }
+
+  function populateBacaanHalamanDropdowns(jilid) {
+    const maxHalaman = jilid === "Tilawah Al-Qur'an" ? 604 : 40;
+    const options = buildNumberOptions(maxHalaman);
+    el.bacaanHalamanMulai.innerHTML = options;
+    el.bacaanHalamanSampai.innerHTML = options;
+    el.bacaanHalamanMulai.value = '1';
+    el.bacaanHalamanSampai.value = '1';
   }
 
   function populateSantriDropdowns() {
@@ -537,14 +565,30 @@
 
     const isHafalan = state.jenisSetoran === 'hafalan';
     const suratAtauJilid = isHafalan
-      ? el.hafalanSurat.value.trim()
+      ? el.hafalanSurat.value
       : el.bacaanJilid.value;
-    const ayatAtauHalaman = isHafalan
-      ? el.hafalanAyat.value.trim()
-      : el.bacaanHalaman.value.trim();
+
+    let ayatAtauHalaman = '';
+    if (isHafalan) {
+      const mulai = Number(el.hafalanAyatMulai.value);
+      const sampai = Number(el.hafalanAyatSampai.value);
+      if (sampai < mulai) {
+        showToast('Ayat akhir tidak boleh lebih kecil dari ayat awal.', true);
+        return;
+      }
+      ayatAtauHalaman = mulai === sampai ? `Ayat ${mulai}` : `Ayat ${mulai} - ${sampai}`;
+    } else {
+      const mulai = Number(el.bacaanHalamanMulai.value);
+      const sampai = Number(el.bacaanHalamanSampai.value);
+      if (sampai < mulai) {
+        showToast('Halaman akhir tidak boleh lebih kecil dari halaman awal.', true);
+        return;
+      }
+      ayatAtauHalaman = mulai === sampai ? `Halaman ${mulai}` : `Halaman ${mulai} - ${sampai}`;
+    }
 
     if (!suratAtauJilid || !ayatAtauHalaman) {
-      showToast('Lengkapi nama surat/jilid dan ayat/halaman.', true);
+      showToast('Lengkapi nama surah/jilid dan ayat/halaman.', true);
       return;
     }
 
@@ -561,9 +605,7 @@
 
       cachedSetoranMap.set(Number(created.id), created);
 
-      // Reset input capaian agar siap untuk santri berikutnya
-      el.hafalanAyat.value = '';
-      el.bacaanHalaman.value = '';
+      // Reset catatan agar siap untuk santri berikutnya
       el.setoranCatatan.value = '';
 
       if (sendWa) {
@@ -639,6 +681,26 @@
 
     document.querySelectorAll('#setoran-form .seg-btn').forEach((btn) => {
       btn.addEventListener('click', () => setJenisSetoran(btn.dataset.jenis));
+    });
+
+    el.hafalanSurat.addEventListener('change', () => {
+      populateAyatDropdowns(el.hafalanSurat.value);
+    });
+
+    el.hafalanAyatMulai.addEventListener('change', () => {
+      if (Number(el.hafalanAyatSampai.value) < Number(el.hafalanAyatMulai.value)) {
+        el.hafalanAyatSampai.value = el.hafalanAyatMulai.value;
+      }
+    });
+
+    el.bacaanJilid.addEventListener('change', () => {
+      populateBacaanHalamanDropdowns(el.bacaanJilid.value);
+    });
+
+    el.bacaanHalamanMulai.addEventListener('change', () => {
+      if (Number(el.bacaanHalamanSampai.value) < Number(el.bacaanHalamanMulai.value)) {
+        el.bacaanHalamanSampai.value = el.bacaanHalamanMulai.value;
+      }
     });
 
     document.querySelectorAll('#predikat-pills .predikat-pill').forEach((btn) => {
@@ -732,7 +794,8 @@
   }
 
   async function init() {
-    populateSuratDatalist();
+    populateSurahDropdown();
+    populateBacaanHalamanDropdowns(el.bacaanJilid.value);
     bindEvents();
     setupPWA();
 
