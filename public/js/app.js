@@ -6,12 +6,15 @@
   const WA = window.AlHajjWA;
   const QURAN_SURAH = window.QURAN_SURAH || [];
 
+  const HALAQOH_LIST = ['Ust. Budi', 'Ust. Alif / Ust. Darul'];
+
   const state = {
     ustadz: null,
     santriList: [],
     activeTab: 'beranda',
     jenisSetoran: 'hafalan',
     predikat: 'Mumtaz',
+    santriFilterHalaqoh: '',
     riwayatFilterJenis: '',
     riwayatFilterSantri: '',
     deferredInstallPrompt: null,
@@ -215,6 +218,10 @@
   async function handleKirimWaById(setoranId) {
     const item = cachedSetoranMap.get(Number(setoranId));
     if (!item) return;
+    if (!item.no_wa_ortu) {
+      showToast('Nomor WA orang tua belum diisi — silakan lengkapi di tab Santri.', true);
+      return;
+    }
     const pesan = WA.buatPesanLaporan(item);
     const opened = WA.bukaWhatsApp(item.no_wa_ortu, pesan);
     if (!opened) {
@@ -252,10 +259,10 @@
     }
   }
 
-  async function loadSantriList(query = '') {
+  async function loadSantriList(query = '', halaqoh = state.santriFilterHalaqoh) {
     try {
-      const { data } = await API.getSantriList(query);
-      if (!query) {
+      const { data } = await API.getSantriList(query, halaqoh);
+      if (!query && !halaqoh) {
         state.santriList = data;
         populateSantriDropdowns();
       }
@@ -267,8 +274,11 @@
       }
 
       el.santriList.innerHTML = data
-        .map(
-          (s) => `
+        .map((s) => {
+          const waInfo = s.no_wa_ortu
+            ? `WA: ${escapeHtml(s.no_wa_ortu)}`
+            : `<span style="color: var(--ios-amber); font-weight: 600;">WA belum diisi</span>`;
+          return `
           <div class="list-item clickable" data-santri-id="${s.id}">
             <div class="item-main">
               <div class="item-title">
@@ -276,7 +286,7 @@
                 <span class="badge badge-hafalan">${escapeHtml(s.kelompok)}</span>
               </div>
               <div class="item-sub">
-                Ortu: ${escapeHtml(s.nama_ortu)} &bull; WA: ${escapeHtml(s.no_wa_ortu)}
+                ${escapeHtml(s.nama_ortu)} &bull; ${waInfo}
               </div>
             </div>
             <div class="item-right">
@@ -284,8 +294,8 @@
               <span style="color: var(--ios-tertiary); font-size: 16px;">›</span>
             </div>
           </div>
-        `
-        )
+        `;
+        })
         .join('');
     } catch (err) {
       showToast(err.message, true);
@@ -313,6 +323,14 @@
 
   function openSantriFormModal(santri = null) {
     const isEdit = Boolean(santri);
+    const currentHalaqoh = santri?.kelompok || HALAQOH_LIST[0];
+    const halaqohOptions = Array.from(new Set([...HALAQOH_LIST, currentHalaqoh]))
+      .map(
+        (h) =>
+          `<option value="${escapeHtml(h)}" ${h === currentHalaqoh ? 'selected' : ''}>${escapeHtml(h)}</option>`
+      )
+      .join('');
+
     openSheet(
       isEdit ? 'Edit Data Santri' : 'Tambah Santri Baru',
       `
@@ -323,16 +341,16 @@
             <input id="m-santri-nama" type="text" value="${escapeHtml(santri?.nama || '')}" placeholder="Nama lengkap" required />
           </div>
           <div class="ios-input-row">
-            <label for="m-santri-kelompok">Kelompok</label>
-            <input id="m-santri-kelompok" type="text" value="${escapeHtml(santri?.kelompok || '')}" placeholder="Tahfidz A / Iqro 3" required />
+            <label for="m-santri-kelompok">Halaqoh</label>
+            <select id="m-santri-kelompok" required>${halaqohOptions}</select>
           </div>
           <div class="ios-input-row">
             <label for="m-santri-ortu">Nama Ortu</label>
-            <input id="m-santri-ortu" type="text" value="${escapeHtml(santri?.nama_ortu || '')}" placeholder="Bapak / Ibu ..." required />
+            <input id="m-santri-ortu" type="text" value="${escapeHtml(santri?.nama_ortu || '')}" placeholder="Opsional (Bapak/Ibu ...)" />
           </div>
           <div class="ios-input-row">
             <label for="m-santri-wa">No. WA Ortu</label>
-            <input id="m-santri-wa" type="tel" value="${escapeHtml(santri?.no_wa_ortu || '')}" placeholder="0812xxxxxxxx" required />
+            <input id="m-santri-wa" type="tel" value="${escapeHtml(santri?.no_wa_ortu || '')}" placeholder="628xxxxxxxxxx (opsional)" />
           </div>
         </div>
         <div class="form-submit-stack">
@@ -419,9 +437,9 @@
         `
         <div class="ios-card" style="margin-bottom: 14px;">
           <div class="item-sub">
-            <strong>Kelompok:</strong> ${escapeHtml(santri.kelompok)}<br/>
+            <strong>Halaqoh:</strong> ${escapeHtml(santri.kelompok)}<br/>
             <strong>Orang Tua:</strong> ${escapeHtml(santri.nama_ortu)}<br/>
-            <strong>No. WhatsApp:</strong> ${escapeHtml(santri.no_wa_ortu)}
+            <strong>No. WhatsApp:</strong> ${santri.no_wa_ortu ? escapeHtml(santri.no_wa_ortu) : '<em>Belum diisi</em>'}
           </div>
           <div style="display:flex; gap:8px; margin-top:12px;">
             <button type="button" id="btn-sheet-catat" class="ios-btn-small" style="flex:1;">+ Catat Setoran</button>
@@ -609,10 +627,14 @@
       el.setoranCatatan.value = '';
 
       if (sendWa) {
-        const pesan = WA.buatPesanLaporan(created);
-        WA.bukaWhatsApp(created.no_wa_ortu, pesan);
-        await API.markWaSent(created.id);
-        showToast('Setoran tersimpan & WhatsApp orang tua dibuka!');
+        if (!created.no_wa_ortu) {
+          showToast('Setoran tersimpan. Nomor WA ortu belum diisi — lengkapi di tab Santri.');
+        } else {
+          const pesan = WA.buatPesanLaporan(created);
+          WA.bukaWhatsApp(created.no_wa_ortu, pesan);
+          await API.markWaSent(created.id);
+          showToast('Setoran tersimpan & WhatsApp orang tua dibuka!');
+        }
       } else {
         showToast('Setoran berhasil disimpan.');
       }
@@ -728,7 +750,20 @@
     let searchTimer = null;
     el.santriSearchInput.addEventListener('input', () => {
       clearTimeout(searchTimer);
-      searchTimer = setTimeout(() => loadSantriList(el.santriSearchInput.value), 200);
+      searchTimer = setTimeout(
+        () => loadSantriList(el.santriSearchInput.value, state.santriFilterHalaqoh),
+        200
+      );
+    });
+
+    document.querySelectorAll('#santri-halaqoh-filter .seg-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        state.santriFilterHalaqoh = btn.dataset.halaqoh;
+        document.querySelectorAll('#santri-halaqoh-filter .seg-btn').forEach((b) => {
+          b.classList.toggle('active', b === btn);
+        });
+        loadSantriList(el.santriSearchInput.value, state.santriFilterHalaqoh);
+      });
     });
 
     el.santriList.addEventListener('click', (e) => {

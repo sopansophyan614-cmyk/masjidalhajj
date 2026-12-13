@@ -45,8 +45,13 @@ window.AlHajjAPI = (function () {
       }),
 
     getDashboard: () => request('/api/setoran/dashboard'),
-    getSantriList: (q = '') =>
-      request(`/api/santri${q ? `?q=${encodeURIComponent(q)}` : ''}`),
+    getSantriList: (q = '', halaqoh = '') => {
+      const sp = new URLSearchParams();
+      if (q) sp.set('q', q);
+      if (halaqoh) sp.set('halaqoh', halaqoh);
+      const qs = sp.toString();
+      return request(`/api/santri${qs ? `?${qs}` : ''}`);
+    },
     getSantriDetail: (id) => request(`/api/santri/${id}`),
     createSantri: (data) =>
       request('/api/santri', {

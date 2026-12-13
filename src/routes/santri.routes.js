@@ -8,28 +8,31 @@ router.use(requireAuth);
 function validateSantriPayload(body) {
   const nama = String(body.nama || '').trim();
   const kelompok = String(body.kelompok || '').trim();
-  const nama_ortu = String(body.nama_ortu || '').trim();
+  const nama_ortu = String(body.nama_ortu || '').trim() || `Wali Santri ${nama}`;
   const no_wa_ortu = String(body.no_wa_ortu || '').trim();
 
-  if (!nama || !kelompok || !nama_ortu || !no_wa_ortu) {
+  if (!nama || !kelompok) {
     return {
-      error: 'Nama santri, kelompok/kelas, nama orang tua, dan nomor WhatsApp wajib diisi.',
+      error: 'Nama santri dan halaqoh wajib diisi.',
     };
   }
 
-  const digits = no_wa_ortu.replace(/\D/g, '');
-  if (digits.length < 9 || digits.length > 15) {
-    return {
-      error: 'Nomor WhatsApp orang tua tidak valid (harus 9–15 digit angka).',
-    };
+  if (no_wa_ortu) {
+    const digits = no_wa_ortu.replace(/\D/g, '');
+    if (digits.length < 9 || digits.length > 15) {
+      return {
+        error: 'Nomor WhatsApp orang tua tidak valid (harus 9–15 digit angka).',
+      };
+    }
   }
 
   return { data: { nama, kelompok, nama_ortu, no_wa_ortu } };
 }
 
-// GET /api/santri?q=...
+// GET /api/santri?q=...&halaqoh=...
 router.get('/', (req, res) => {
   const q = String(req.query.q || '').trim();
+  const halaqoh = String(req.query.halaqoh || '').trim();
 
   const baseQuery = `
     SELECT
@@ -45,22 +48,24 @@ router.get('/', (req, res) => {
     LEFT JOIN setoran st ON st.santri_id = s.id
   `;
 
-  let rows;
+  const conditions = [];
+  const params = [];
+
   if (q) {
     const like = `%${q}%`;
-    rows = db
-      .prepare(
-        `${baseQuery}
-         WHERE s.nama LIKE ? OR s.kelompok LIKE ? OR s.nama_ortu LIKE ?
-         GROUP BY s.id
-         ORDER BY s.nama ASC`
-      )
-      .all(like, like, like);
-  } else {
-    rows = db
-      .prepare(`${baseQuery} GROUP BY s.id ORDER BY s.nama ASC`)
-      .all();
+    conditions.push('(s.nama LIKE ? OR s.kelompok LIKE ? OR s.nama_ortu LIKE ?)');
+    params.push(like, like, like);
   }
+
+  if (halaqoh) {
+    conditions.push('s.kelompok = ?');
+    params.push(halaqoh);
+  }
+
+  const whereClause = conditions.length > 0 ? `WHERE ${conditions.join(' AND ')}` : '';
+  const rows = db
+    .prepare(`${baseQuery} ${whereClause} GROUP BY s.id ORDER BY s.nama ASC`)
+    .all(...params);
 
   res.json({ data: rows });
 });

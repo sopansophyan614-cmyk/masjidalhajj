@@ -1,6 +1,7 @@
 const fs = require('fs');
 const path = require('path');
 const { DatabaseSync } = require('node:sqlite');
+const { TPA_USTADZ, TPA_SANTRI } = require('./tpa-data');
 
 const dbPath = process.env.DATABASE_PATH
   ? path.resolve(process.env.DATABASE_PATH)
@@ -50,11 +51,45 @@ function initSchema() {
 }
 
 /**
- * Mengisi data awal (akun ustadz default & 3 contoh santri) hanya jika tabel masih kosong.
+ * Menyinkronkan data resmi TPA Masjid Al-Hajj (pengajar & 32 santri) secara aman & idempoten.
+ */
+function syncTpaAlHajjData(hashPassword) {
+  const findUstadz = db.prepare('SELECT id FROM ustadz WHERE username = ?');
+  const insertUstadz = db.prepare(
+    'INSERT INTO ustadz (nama, username, password_hash) VALUES (?, ?, ?)'
+  );
+
+  for (const u of TPA_USTADZ) {
+    if (!findUstadz.get(u.username)) {
+      insertUstadz.run(u.nama, u.username, hashPassword(u.password));
+    }
+  }
+
+  // Hapus data contoh dummy awal jika masih menggunakan nomor WA dummy
+  db.prepare(
+    `DELETE FROM santri
+     WHERE (nama = 'Muhammad Fatih' AND no_wa_ortu = '081234567890')
+        OR (nama = 'Aisyah Azzahra' AND no_wa_ortu = '081298765432')
+        OR (nama = 'Zaidan Al-Farizi' AND no_wa_ortu = '081355556666')`
+  ).run();
+
+  const findSantri = db.prepare('SELECT id FROM santri WHERE LOWER(nama) = LOWER(?)');
+  const insertSantri = db.prepare(
+    'INSERT INTO santri (nama, kelompok, nama_ortu, no_wa_ortu) VALUES (?, ?, ?, ?)'
+  );
+
+  for (const s of TPA_SANTRI) {
+    if (!findSantri.get(s.nama)) {
+      insertSantri.run(s.nama, s.kelompok, `Wali Santri ${s.nama}`, s.no_wa_ortu || '');
+    }
+  }
+}
+
+/**
+ * Mengisi data awal (akun ustadz default & data TPA Masjid Al-Hajj).
  */
 function seedInitialData(hashPassword) {
   const ustadzCount = db.prepare('SELECT COUNT(*) AS total FROM ustadz').get().total;
-  let defaultUstadzId = 1;
 
   if (ustadzCount === 0) {
     const nama = process.env.DEFAULT_USTADZ_NAMA || 'Ustadz Ahmad';
@@ -62,65 +97,11 @@ function seedInitialData(hashPassword) {
     const password = process.env.DEFAULT_USTADZ_PASSWORD || 'alhajj123';
     const passwordHash = hashPassword(password);
 
-    const res = db
-      .prepare('INSERT INTO ustadz (nama, username, password_hash) VALUES (?, ?, ?)')
+    db.prepare('INSERT INTO ustadz (nama, username, password_hash) VALUES (?, ?, ?)')
       .run(nama, username, passwordHash);
-    defaultUstadzId = Number(res.lastInsertRowid);
-  } else {
-    const first = db.prepare('SELECT id FROM ustadz ORDER BY id ASC LIMIT 1').get();
-    if (first) defaultUstadzId = first.id;
   }
 
-  const santriCount = db.prepare('SELECT COUNT(*) AS total FROM santri').get().total;
-  if (santriCount === 0) {
-    const insertSantri = db.prepare(
-      'INSERT INTO santri (nama, kelompok, nama_ortu, no_wa_ortu) VALUES (?, ?, ?, ?)'
-    );
-
-    const s1 = insertSantri.run('Muhammad Fatih', 'Tahfidz A', 'Bapak Budi Santoso', '081234567890');
-    const s2 = insertSantri.run('Aisyah Azzahra', 'Iqro 4', 'Ibu Siti Aminah', '081298765432');
-    const s3 = insertSantri.run('Zaidan Al-Farizi', 'Tahfidz B', 'Bapak Hendra', '081355556666');
-
-    const insertSetoran = db.prepare(`
-      INSERT INTO setoran (
-        santri_id, ustadz_id, tanggal, jenis, surat_atau_jilid,
-        ayat_atau_halaman, predikat, catatan, wa_sent
-      ) VALUES (?, ?, date('now', 'localtime'), ?, ?, ?, ?, ?, ?)
-    `);
-
-    insertSetoran.run(
-      Number(s1.lastInsertRowid),
-      defaultUstadzId,
-      'hafalan',
-      "An-Naba'",
-      'Ayat 1 - 15',
-      'Mumtaz',
-      'Makhraj jelas dan bacaan sangat lancar. Pertahankan!',
-      1
-    );
-
-    insertSetoran.run(
-      Number(s2.lastInsertRowid),
-      defaultUstadzId,
-      'bacaan',
-      'Iqro Jilid 4',
-      'Halaman 14 - 16',
-      'Lancar',
-      'Sudah bagus, perhatikan panjang pendek mad thabi-i.',
-      0
-    );
-
-    insertSetoran.run(
-      Number(s3.lastInsertRowid),
-      defaultUstadzId,
-      'hafalan',
-      'Al-Mulk',
-      'Ayat 1 - 10',
-      'Perlu Murojaah',
-      'Masih ada jeda di ayat 6-7, mohon diulang di rumah bersama orang tua.',
-      0
-    );
-  }
+  syncTpaAlHajjData(hashPassword);
 }
 
 initSchema();

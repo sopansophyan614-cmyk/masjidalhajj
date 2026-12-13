@@ -24,7 +24,7 @@
     <div class="login-card-wrap">
       <div class="login-hero">
         <img src="/icons/icon-192.png" alt="Logo Masjid Al-Hajj" class="app-logo-img" />
-        <h1>Masjid Al-Hajj</h1>
+        <h1>TPA Masjid Al-Hajj</h1>
         <p>Buku Setoran Hafalan &amp; Bacaan Santri</p>
       </div>
 
@@ -35,7 +35,7 @@
             id="login-username"
             type="text"
             autocomplete="username"
-            placeholder="contoh: ustadz"
+            placeholder="budi atau mudabbir"
             required
           />
         </div>
@@ -57,8 +57,9 @@
       </form>
 
       <div class="login-hint-box">
-        <strong>Akun Awal Pengajar:</strong><br />
-        Username: <code>ustadz</code> &bull; Password: <code>alhajj123</code>
+        <strong>Akun Pengajar TPA Masjid Al-Hajj:</strong><br />
+        Ust. Budi: <code>budi</code> / <code>budi</code><br />
+        Ust. Alif &amp; Darul: <code>mudabbir</code> / <code>mudabbir</code>
       </div>
     </div>
   </main>
@@ -253,8 +254,14 @@
           <input
             id="santri-search-input"
             type="search"
-            placeholder="Cari nama santri, kelompok, atau orang tua..."
+            placeholder="Cari nama santri, halaqoh, atau orang tua..."
           />
+        </div>
+
+        <div class="ios-segmented small" id="santri-halaqoh-filter" style="margin-bottom: 14px;">
+          <button type="button" class="seg-btn active" data-halaqoh="">Semua</button>
+          <button type="button" class="seg-btn" data-halaqoh="Ust. Budi">Ust. Budi</button>
+          <button type="button" class="seg-btn" data-halaqoh="Ust. Alif / Ust. Darul">Ust. Alif / Darul</button>
         </div>
 
         <div id="santri-list" class="ios-list-card">

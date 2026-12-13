@@ -1,4 +1,4 @@
-const CACHE_NAME = 'al-hajj-pwa-v2';
+const CACHE_NAME = 'al-hajj-pwa-v3';
 const APP_SHELL = [
   '/',
   '/index.html',
