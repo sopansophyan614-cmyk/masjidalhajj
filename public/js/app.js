@@ -41,6 +41,7 @@
     setoranForm: document.getElementById('setoran-form'),
     setoranSantri: document.getElementById('setoran-santri'),
     setoranTanggal: document.getElementById('setoran-tanggal'),
+    setoranPembimbing: document.getElementById('setoran-pembimbing'),
     hafalanSurat: document.getElementById('hafalan-surat'),
     hafalanAyatMulai: document.getElementById('hafalan-ayat-mulai'),
     hafalanAyatSampai: document.getElementById('hafalan-ayat-sampai'),
@@ -54,6 +55,7 @@
     santriList: document.getElementById('santri-list'),
     absenTanggal: document.getElementById('absen-tanggal'),
     absenProgram: document.getElementById('absen-program'),
+    absenPembimbing: document.getElementById('absen-pembimbing'),
     absenSantriList: document.getElementById('absen-santri-list'),
     absenCntHadir: document.getElementById('absen-cnt-hadir'),
     absenCntIzin: document.getElementById('absen-cnt-izin'),
@@ -413,7 +415,7 @@
         tanggal,
         program,
         halaqoh: state.absenFilterHalaqoh,
-        namaUstadz: state.ustadz?.nama || 'Pengajar TPA',
+        namaUstadz: el.absenPembimbing.value || state.ustadz?.nama || 'Pengajar TPA',
         items: state.absenItems,
       });
 
@@ -835,6 +837,7 @@
       const { data: created } = await API.createSetoran({
         santri_id: Number(santriId),
         tanggal: el.setoranTanggal.value,
+        pembimbing: el.setoranPembimbing.value,
         jenis: state.jenisSetoran,
         surat_atau_jilid: suratAtauJilid,
         ayat_atau_halaman: ayatAtauHalaman,

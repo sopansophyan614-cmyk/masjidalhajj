@@ -62,6 +62,12 @@ function initSchema() {
       FOREIGN KEY (ustadz_id) REFERENCES ustadz(id) ON DELETE RESTRICT
     );
   `);
+
+  // Migrasi aman: tambahkan kolom pembimbing di tabel setoran jika belum ada
+  const setoranCols = db.prepare('PRAGMA table_info(setoran)').all();
+  if (!setoranCols.some((c) => c.name === 'pembimbing')) {
+    db.exec("ALTER TABLE setoran ADD COLUMN pembimbing TEXT DEFAULT ''");
+  }
 }
 
 /**

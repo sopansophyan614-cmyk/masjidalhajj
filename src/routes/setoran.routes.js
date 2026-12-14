@@ -12,7 +12,7 @@ const SETORAN_SELECT = `
     s.kelompok AS kelompok_santri,
     s.nama_ortu,
     s.no_wa_ortu,
-    u.nama AS nama_ustadz
+    CASE WHEN st.pembimbing IS NOT NULL AND st.pembimbing != '' THEN st.pembimbing ELSE u.nama END AS nama_ustadz
   FROM setoran st
   JOIN santri s ON s.id = st.santri_id
   JOIN ustadz u ON u.id = st.ustadz_id
@@ -92,6 +92,7 @@ router.post('/', (req, res) => {
   const predikat = String(req.body.predikat || '').trim();
   const catatan = String(req.body.catatan || '').trim();
   const tanggal = String(req.body.tanggal || '').trim();
+  const pembimbing = String(req.body.pembimbing || '').trim();
 
   if (!santriId || !['hafalan', 'bacaan'].includes(jenis)) {
     return res.status(400).json({ error: 'Pilih santri dan jenis setoran (hafalan/bacaan).' });
@@ -116,8 +117,8 @@ router.post('/', (req, res) => {
     .prepare(
       `INSERT INTO setoran (
         santri_id, ustadz_id, tanggal, jenis, surat_atau_jilid,
-        ayat_atau_halaman, predikat, catatan, wa_sent
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 0)`
+        ayat_atau_halaman, predikat, catatan, pembimbing, wa_sent
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 0)`
     )
     .run(
       santriId,
@@ -127,7 +128,8 @@ router.post('/', (req, res) => {
       suratAtauJilid,
       ayatAtauHalaman,
       predikat,
-      catatan
+      catatan,
+      pembimbing
     );
 
   const created = db
