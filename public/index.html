@@ -269,6 +269,60 @@
         </div>
       </section>
 
+      <!-- TAB 2: ABSEN PROGRAM -->
+      <section id="tab-absen" class="tab-panel">
+        <div class="ios-large-title-wrap flex-between">
+          <h2 class="ios-large-title">Absen Program</h2>
+          <button type="button" id="btn-absen-semua-hadir" class="ios-btn-small">Semua Hadir</button>
+        </div>
+
+        <div class="ios-inset-group" style="margin-bottom: 12px;">
+          <div class="ios-input-row">
+            <label for="absen-tanggal">Tanggal</label>
+            <input id="absen-tanggal" type="date" required />
+          </div>
+          <div class="ios-input-row">
+            <label for="absen-program">Program</label>
+            <select id="absen-program">
+              <option value="TPA Harian">TPA Harian</option>
+              <option value="Tahfidz">Tahfidz</option>
+              <option value="Iqro / Tilawah">Iqro / Tilawah</option>
+              <option value="Murojaah Bersama">Murojaah Bersama</option>
+              <option value="Kajian Masjid">Kajian Masjid</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="ios-segmented small" id="absen-halaqoh-filter" style="margin-bottom: 10px;">
+          <button type="button" class="seg-btn active" data-halaqoh="">Semua</button>
+          <button type="button" class="seg-btn" data-halaqoh="Ust. Budi">Ust. Budi</button>
+          <button type="button" class="seg-btn" data-halaqoh="Ust. Alif / Ust. Darul">Ust. Alif / Darul</button>
+        </div>
+
+        <div id="absen-summary-bar" class="absen-summary-bar">
+          <span>✅ Hadir: <strong id="absen-cnt-hadir">0</strong></span>
+          <span>📝 Izin: <strong id="absen-cnt-izin">0</strong></span>
+          <span>🤒 Sakit: <strong id="absen-cnt-sakit">0</strong></span>
+          <span>❌ Alpa: <strong id="absen-cnt-alpa">0</strong></span>
+        </div>
+
+        <div id="absen-santri-list" class="ios-list-card">
+          <div class="empty-state">Memuat daftar santri...</div>
+        </div>
+
+        <div class="form-submit-stack">
+          <button type="button" id="btn-absen-kirim-grup" class="ios-btn ios-btn-wa">
+            💬 Simpan, Salin Rekap &amp; Buka Grup WA
+          </button>
+          <button type="button" id="btn-absen-share-wa" class="ios-btn ios-btn-primary">
+            📤 Simpan &amp; Pilih Grup di WA
+          </button>
+          <button type="button" id="btn-absen-simpan" class="ios-btn ios-btn-secondary">
+            Simpan Saja
+          </button>
+        </div>
+      </section>
+
       <!-- TAB 4: RIWAYAT PROGRES -->
       <section id="tab-riwayat" class="tab-panel">
         <div class="ios-large-title-wrap">
@@ -297,6 +351,10 @@
       <button type="button" class="tab-item active" data-tab="beranda">
         <span class="tab-icon">🏠</span>
         <span class="tab-label">Beranda</span>
+      </button>
+      <button type="button" class="tab-item" data-tab="absen">
+        <span class="tab-icon">📋</span>
+        <span class="tab-label">Absen</span>
       </button>
       <button type="button" class="tab-item" data-tab="setoran">
         <span class="tab-icon">✍️</span>

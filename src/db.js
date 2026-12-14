@@ -47,6 +47,20 @@ function initSchema() {
       FOREIGN KEY (santri_id) REFERENCES santri(id) ON DELETE CASCADE,
       FOREIGN KEY (ustadz_id) REFERENCES ustadz(id) ON DELETE RESTRICT
     );
+
+    CREATE TABLE IF NOT EXISTS absensi (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      santri_id INTEGER NOT NULL,
+      ustadz_id INTEGER NOT NULL,
+      tanggal TEXT NOT NULL DEFAULT (date('now', 'localtime')),
+      program TEXT NOT NULL DEFAULT 'TPA Harian',
+      status TEXT NOT NULL CHECK(status IN ('Hadir', 'Izin', 'Sakit', 'Alpa')),
+      catatan TEXT DEFAULT '',
+      created_at TEXT NOT NULL DEFAULT (datetime('now', 'localtime')),
+      UNIQUE(santri_id, tanggal, program),
+      FOREIGN KEY (santri_id) REFERENCES santri(id) ON DELETE CASCADE,
+      FOREIGN KEY (ustadz_id) REFERENCES ustadz(id) ON DELETE RESTRICT
+    );
   `);
 }
 

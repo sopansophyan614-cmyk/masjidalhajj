@@ -128,6 +128,86 @@ router.put('/:id', (req, res) => {
   res.json({ data: updated });
 });
 
+// GET /api/santri/:id/laporan-bulanan?bulan=YYYY-MM
+router.get('/:id/laporan-bulanan', (req, res) => {
+  const id = Number(req.params.id);
+  const santri = db.prepare('SELECT * FROM santri WHERE id = ?').get(id);
+  if (!santri) {
+    return res.status(404).json({ error: 'Data santri tidak ditemukan.' });
+  }
+
+  const bulanRaw = String(req.query.bulan || '').trim();
+  const bulan = /^\d{4}-\d{2}$/.test(bulanRaw)
+    ? bulanRaw
+    : new Date().toLocaleDateString('en-CA').slice(0, 7);
+
+  const absenStats = db
+    .prepare(
+      `SELECT
+         COUNT(*) AS total_pertemuan,
+         COALESCE(SUM(CASE WHEN status = 'Hadir' THEN 1 ELSE 0 END), 0) AS hadir,
+         COALESCE(SUM(CASE WHEN status = 'Izin' THEN 1 ELSE 0 END), 0) AS izin,
+         COALESCE(SUM(CASE WHEN status = 'Sakit' THEN 1 ELSE 0 END), 0) AS sakit,
+         COALESCE(SUM(CASE WHEN status = 'Alpa' THEN 1 ELSE 0 END), 0) AS alpa
+       FROM absensi
+       WHERE santri_id = ? AND strftime('%Y-%m', tanggal) = ?`
+    )
+    .get(id, bulan);
+
+  const persentaseHadir =
+    absenStats.total_pertemuan > 0
+      ? Math.round((absenStats.hadir / absenStats.total_pertemuan) * 100)
+      : 0;
+
+  const setoranStats = db
+    .prepare(
+      `SELECT
+         COUNT(*) AS total_setoran,
+         COALESCE(SUM(CASE WHEN jenis = 'hafalan' THEN 1 ELSE 0 END), 0) AS total_hafalan,
+         COALESCE(SUM(CASE WHEN jenis = 'bacaan' THEN 1 ELSE 0 END), 0) AS total_bacaan,
+         COALESCE(SUM(CASE WHEN predikat = 'Mumtaz' THEN 1 ELSE 0 END), 0) AS mumtaz,
+         COALESCE(SUM(CASE WHEN predikat = 'Lancar' THEN 1 ELSE 0 END), 0) AS lancar,
+         COALESCE(SUM(CASE WHEN predikat = 'Perlu Murojaah' THEN 1 ELSE 0 END), 0) AS perlu_murojaah
+       FROM setoran
+       WHERE santri_id = ? AND strftime('%Y-%m', tanggal) = ?`
+    )
+    .get(id, bulan);
+
+  const daftarSetoran = db
+    .prepare(
+      `SELECT st.*, u.nama AS nama_ustadz
+       FROM setoran st
+       JOIN ustadz u ON u.id = st.ustadz_id
+       WHERE st.santri_id = ? AND strftime('%Y-%m', st.tanggal) = ?
+       ORDER BY st.tanggal DESC, st.id DESC`
+    )
+    .all(id, bulan);
+
+  const hafalanTerakhir = daftarSetoran.find((r) => r.jenis === 'hafalan') || null;
+  const bacaanTerakhir = daftarSetoran.find((r) => r.jenis === 'bacaan') || null;
+
+  res.json({
+    data: {
+      santri,
+      bulan,
+      kehadiran: {
+        ...absenStats,
+        persentase_hadir: persentaseHadir,
+      },
+      setoran: {
+        ...setoranStats,
+        capaian_hafalan_terakhir: hafalanTerakhir
+          ? `${hafalanTerakhir.surat_atau_jilid} (${hafalanTerakhir.ayat_atau_halaman})`
+          : null,
+        capaian_bacaan_terakhir: bacaanTerakhir
+          ? `${bacaanTerakhir.surat_atau_jilid} (${bacaanTerakhir.ayat_atau_halaman})`
+          : null,
+      },
+      daftar_setoran: daftarSetoran,
+    },
+  });
+});
+
 // DELETE /api/santri/:id
 router.delete('/:id', (req, res) => {
   const id = Number(req.params.id);

@@ -85,5 +85,21 @@ window.AlHajjAPI = (function () {
       request(`/api/setoran/${id}/wa-sent`, { method: 'PATCH' }),
     deleteSetoran: (id) =>
       request(`/api/setoran/${id}`, { method: 'DELETE' }),
+
+    getAbsensi: (params = {}) => {
+      const sp = new URLSearchParams();
+      if (params.tanggal) sp.set('tanggal', params.tanggal);
+      if (params.program) sp.set('program', params.program);
+      if (params.halaqoh) sp.set('halaqoh', params.halaqoh);
+      const qs = sp.toString();
+      return request(`/api/absensi${qs ? `?${qs}` : ''}`);
+    },
+    saveAbsensiBulk: (data) =>
+      request('/api/absensi/bulk', {
+        method: 'POST',
+        body: JSON.stringify(data),
+      }),
+    getLaporanBulanan: (santriId, bulan = '') =>
+      request(`/api/santri/${santriId}/laporan-bulanan${bulan ? `?bulan=${encodeURIComponent(bulan)}` : ''}`),
   };
 })();

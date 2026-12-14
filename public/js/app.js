@@ -15,6 +15,8 @@
     jenisSetoran: 'hafalan',
     predikat: 'Mumtaz',
     santriFilterHalaqoh: '',
+    absenFilterHalaqoh: '',
+    absenItems: [],
     riwayatFilterJenis: '',
     riwayatFilterSantri: '',
     deferredInstallPrompt: null,
@@ -50,6 +52,13 @@
     fieldGroupBacaan: document.getElementById('field-group-bacaan'),
     santriSearchInput: document.getElementById('santri-search-input'),
     santriList: document.getElementById('santri-list'),
+    absenTanggal: document.getElementById('absen-tanggal'),
+    absenProgram: document.getElementById('absen-program'),
+    absenSantriList: document.getElementById('absen-santri-list'),
+    absenCntHadir: document.getElementById('absen-cnt-hadir'),
+    absenCntIzin: document.getElementById('absen-cnt-izin'),
+    absenCntSakit: document.getElementById('absen-cnt-sakit'),
+    absenCntAlpa: document.getElementById('absen-cnt-alpa'),
     riwayatSantriFilter: document.getElementById('riwayat-santri-filter'),
     riwayatList: document.getElementById('riwayat-list'),
     sheetBackdrop: document.getElementById('ios-sheet-backdrop'),
@@ -95,6 +104,7 @@
     state.activeTab = tabName;
     const titles = {
       beranda: 'Beranda',
+      absen: 'Absen Program',
       setoran: 'Catat Setoran',
       santri: 'Data Santri',
       riwayat: 'Riwayat Progres',
@@ -109,7 +119,8 @@
     });
 
     if (tabName === 'beranda') loadDashboard();
-    if (tabName === 'santri') loadSantriList(el.santriSearchInput.value);
+    if (tabName === 'absen') loadAbsen();
+    if (tabName === 'santri') loadSantriList(el.santriSearchInput.value, state.santriFilterHalaqoh);
     if (tabName === 'riwayat') loadRiwayat();
   }
 
@@ -321,6 +332,212 @@
     }
   }
 
+  function renderAbsenList() {
+    const counts = { Hadir: 0, Izin: 0, Sakit: 0, Alpa: 0 };
+    state.absenItems.forEach((item) => {
+      if (counts[item.status] !== undefined) counts[item.status] += 1;
+    });
+
+    el.absenCntHadir.textContent = counts.Hadir;
+    el.absenCntIzin.textContent = counts.Izin;
+    el.absenCntSakit.textContent = counts.Sakit;
+    el.absenCntAlpa.textContent = counts.Alpa;
+
+    if (state.absenItems.length === 0) {
+      el.absenSantriList.innerHTML =
+        '<div class="empty-state">Tidak ada santri pada halaqoh ini.</div>';
+      return;
+    }
+
+    el.absenSantriList.innerHTML = state.absenItems
+      .map((item) => {
+        const st = item.status;
+        return `
+        <div class="absen-row">
+          <div class="item-main">
+            <div class="item-title" style="margin-bottom:2px;">${escapeHtml(item.nama)}</div>
+            <div class="item-sub" style="font-size:12px;">${escapeHtml(item.kelompok)}</div>
+          </div>
+          <div class="absen-status-group">
+            <button type="button" class="absen-pill ${st === 'Hadir' ? 'active-hadir' : ''}" data-santri-id="${item.santri_id}" data-absen-status="Hadir" title="Hadir">H</button>
+            <button type="button" class="absen-pill ${st === 'Izin' ? 'active-izin' : ''}" data-santri-id="${item.santri_id}" data-absen-status="Izin" title="Izin">I</button>
+            <button type="button" class="absen-pill ${st === 'Sakit' ? 'active-sakit' : ''}" data-santri-id="${item.santri_id}" data-absen-status="Sakit" title="Sakit">S</button>
+            <button type="button" class="absen-pill ${st === 'Alpa' ? 'active-alpa' : ''}" data-santri-id="${item.santri_id}" data-absen-status="Alpa" title="Alpa">A</button>
+          </div>
+        </div>
+      `;
+      })
+      .join('');
+  }
+
+  async function loadAbsen() {
+    try {
+      const tanggal = el.absenTanggal.value || new Date().toLocaleDateString('en-CA');
+      const program = el.absenProgram.value;
+      const { data } = await API.getAbsensi({
+        tanggal,
+        program,
+        halaqoh: state.absenFilterHalaqoh,
+      });
+      // Default ke 'Hadir' untuk santri yang belum diabsen pada tanggal/program ini agar ustadz cepat
+      state.absenItems = data.items.map((item) => ({
+        ...item,
+        status: item.status || 'Hadir',
+      }));
+      renderAbsenList();
+    } catch (err) {
+      showToast(err.message, true);
+    }
+  }
+
+  async function submitAbsen(mode) {
+    if (state.absenItems.length === 0) {
+      showToast('Tidak ada daftar santri untuk diabsen.', true);
+      return;
+    }
+
+    const tanggal = el.absenTanggal.value || new Date().toLocaleDateString('en-CA');
+    const program = el.absenProgram.value;
+
+    try {
+      await API.saveAbsensiBulk({
+        tanggal,
+        program,
+        items: state.absenItems.map((i) => ({
+          santri_id: i.santri_id,
+          status: i.status,
+        })),
+      });
+
+      const pesan = WA.buatPesanAbsenGrup({
+        tanggal,
+        program,
+        halaqoh: state.absenFilterHalaqoh,
+        namaUstadz: state.ustadz?.nama || 'Pengajar TPA',
+        items: state.absenItems,
+      });
+
+      if (mode === 'group') {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          await navigator.clipboard.writeText(pesan).catch(() => {});
+        }
+        WA.bukaGrupWA();
+        showToast('Absen tersimpan & teks disalin! Tinggal Tempel (Paste) di Grup WA.');
+      } else if (mode === 'share') {
+        WA.bukaWaShareText(pesan);
+        showToast('Absen tersimpan & WhatsApp dibuka.');
+      } else {
+        showToast('Absen program berhasil disimpan.');
+      }
+    } catch (err) {
+      showToast(err.message, true);
+    }
+  }
+
+  async function openLaporanBulananModal(santriId, bulanParam = '') {
+    const bulan = bulanParam || new Date().toLocaleDateString('en-CA').slice(0, 7);
+    try {
+      const { data } = await API.getLaporanBulanan(santriId, bulan);
+      const { santri, kehadiran, setoran, daftar_setoran } = data;
+      const totalPredikat = Math.max(1, setoran.total_setoran);
+
+      const listHtml =
+        daftar_setoran.length === 0
+          ? '<div class="empty-state">Belum ada setoran di bulan ini.</div>'
+          : daftar_setoran
+              .map(
+                (r) => `
+                <div class="list-item">
+                  <div class="item-main">
+                    <div class="item-title">
+                      <span>${escapeHtml(r.surat_atau_jilid)}</span>
+                      <span class="badge ${r.jenis === 'hafalan' ? 'badge-hafalan' : 'badge-bacaan'}">${escapeHtml(r.jenis)}</span>
+                    </div>
+                    <div class="item-sub">${escapeHtml(r.ayat_atau_halaman)} &bull; ${escapeHtml(r.predikat)} &bull; ${escapeHtml(WA.formatTanggalIndo(r.tanggal))}</div>
+                  </div>
+                </div>
+              `
+              )
+              .join('');
+
+      openSheet(
+        `Laporan ${WA.formatBulanIndo(data.bulan)}`,
+        `
+        <div class="ios-inset-group" style="margin-bottom: 12px;">
+          <div class="ios-input-row">
+            <label for="laporan-bulan-picker">Pilih Bulan</label>
+            <input id="laporan-bulan-picker" type="month" value="${escapeHtml(data.bulan)}" />
+          </div>
+        </div>
+
+        <div class="ios-card" style="margin-bottom: 12px;">
+          <div class="item-title">${escapeHtml(santri.nama)}</div>
+          <div class="item-sub">Halaqoh: ${escapeHtml(santri.kelompok)}</div>
+
+          <div class="stat-bar-row">
+            <div class="stat-bar-label">
+              <span>Kehadiran Program</span>
+              <span>${kehadiran.persentase_hadir}% (${kehadiran.hadir}/${kehadiran.total_pertemuan})</span>
+            </div>
+            <div class="stat-bar-track">
+              <div class="stat-bar-fill" style="width:${kehadiran.persentase_hadir}%;"></div>
+            </div>
+            <div class="item-sub" style="margin-top:6px; font-size:12px;">
+              Izin: ${kehadiran.izin} &bull; Sakit: ${kehadiran.sakit} &bull; Alpa: ${kehadiran.alpa}
+            </div>
+          </div>
+
+          <div class="stat-bar-row" style="margin-top:14px;">
+            <div class="stat-bar-label">
+              <span>Setoran Bulan Ini</span>
+              <span>${setoran.total_setoran}x (${setoran.total_hafalan} Hafalan, ${setoran.total_bacaan} Bacaan)</span>
+            </div>
+            <div class="stat-bar-track">
+              <div class="stat-bar-fill" style="width:${Math.round((setoran.mumtaz / totalPredikat) * 100)}%; background:#16A34A;"></div>
+            </div>
+            <div class="item-sub" style="margin-top:6px; font-size:12px;">
+              🌟 Mumtaz: ${setoran.mumtaz} &bull; ✅ Lancar: ${setoran.lancar} &bull; 🔁 Murojaah: ${setoran.perlu_murojaah}
+            </div>
+          </div>
+
+          ${
+            setoran.capaian_hafalan_terakhir || setoran.capaian_bacaan_terakhir
+              ? `<div class="item-sub" style="margin-top:10px; padding-top:10px; border-top:0.5px solid var(--ios-separator);">
+                  ${setoran.capaian_hafalan_terakhir ? `📖 <strong>Hafalan Terakhir:</strong> ${escapeHtml(setoran.capaian_hafalan_terakhir)}<br/>` : ''}
+                  ${setoran.capaian_bacaan_terakhir ? `🕌 <strong>Bacaan Terakhir:</strong> ${escapeHtml(setoran.capaian_bacaan_terakhir)}` : ''}
+                </div>`
+              : ''
+          }
+        </div>
+
+        <button type="button" id="btn-kirim-laporan-bulanan-wa" class="ios-btn ios-btn-wa" style="margin-bottom: 14px;">
+          💬 Kirim Laporan 1 Bulan ke WA Ortu
+        </button>
+
+        <div class="ios-section-label">RINCIAN SETORAN BULAN INI (${daftar_setoran.length})</div>
+        <div class="ios-list-card">${listHtml}</div>
+        `
+      );
+
+      document.getElementById('laporan-bulan-picker').addEventListener('change', (e) => {
+        if (e.target.value) openLaporanBulananModal(santriId, e.target.value);
+      });
+
+      document.getElementById('btn-kirim-laporan-bulanan-wa').addEventListener('click', () => {
+        const pesan = WA.buatPesanLaporanBulanan(data);
+        if (!santri.no_wa_ortu) {
+          WA.bukaWaShareText(pesan);
+          showToast('Nomor WA ortu belum diisi — silakan pilih kontak di WhatsApp.');
+        } else {
+          WA.bukaWhatsApp(santri.no_wa_ortu, pesan);
+          showToast('Laporan bulanan dibuka di WhatsApp orang tua.');
+        }
+      });
+    } catch (err) {
+      showToast(err.message, true);
+    }
+  }
+
   function openSantriFormModal(santri = null) {
     const isEdit = Boolean(santri);
     const currentHalaqoh = santri?.kelompok || HALAQOH_LIST[0];
@@ -441,8 +658,9 @@
             <strong>Orang Tua:</strong> ${escapeHtml(santri.nama_ortu)}<br/>
             <strong>No. WhatsApp:</strong> ${santri.no_wa_ortu ? escapeHtml(santri.no_wa_ortu) : '<em>Belum diisi</em>'}
           </div>
-          <div style="display:flex; gap:8px; margin-top:12px;">
+          <div style="display:flex; gap:8px; margin-top:12px; flex-wrap:wrap;">
             <button type="button" id="btn-sheet-catat" class="ios-btn-small" style="flex:1;">+ Catat Setoran</button>
+            <button type="button" id="btn-sheet-laporan" class="ios-btn-small" style="flex:1; background:#16A34A;">📊 Laporan 1 Bulan</button>
             <button type="button" id="btn-sheet-edit" class="ios-btn-small" style="flex:1; background:#007AFF;">Edit Data</button>
           </div>
         </div>
@@ -451,6 +669,9 @@
         `
       );
 
+      document.getElementById('btn-sheet-laporan').addEventListener('click', () => {
+        openLaporanBulananModal(santri.id);
+      });
       document.getElementById('btn-sheet-edit').addEventListener('click', () => {
         openSantriFormModal(santri);
       });
@@ -658,7 +879,9 @@
     el.appShell.classList.remove('hidden');
 
     const today = new Date();
-    el.setoranTanggal.value = today.toLocaleDateString('en-CA');
+    const todayIso = today.toLocaleDateString('en-CA');
+    el.setoranTanggal.value = todayIso;
+    el.absenTanggal.value = todayIso;
     el.todayDateLabel.textContent = today.toLocaleDateString('id-ID', {
       weekday: 'long',
       day: 'numeric',
@@ -770,6 +993,42 @@
       const row = e.target.closest('[data-santri-id]');
       if (row) openSantriDetailModal(Number(row.dataset.santriId));
     });
+
+    // Event Tab Absen Program
+    el.absenTanggal.addEventListener('change', loadAbsen);
+    el.absenProgram.addEventListener('change', loadAbsen);
+
+    document.querySelectorAll('#absen-halaqoh-filter .seg-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        state.absenFilterHalaqoh = btn.dataset.halaqoh;
+        document.querySelectorAll('#absen-halaqoh-filter .seg-btn').forEach((b) => {
+          b.classList.toggle('active', b === btn);
+        });
+        loadAbsen();
+      });
+    });
+
+    document.getElementById('btn-absen-semua-hadir').addEventListener('click', () => {
+      state.absenItems = state.absenItems.map((item) => ({ ...item, status: 'Hadir' }));
+      renderAbsenList();
+      showToast('Semua santri ditandai Hadir.');
+    });
+
+    el.absenSantriList.addEventListener('click', (e) => {
+      const pill = e.target.closest('[data-absen-status]');
+      if (!pill) return;
+      const santriId = Number(pill.dataset.santriId);
+      const status = pill.dataset.absenStatus;
+      const target = state.absenItems.find((i) => Number(i.santri_id) === santriId);
+      if (target) {
+        target.status = status;
+        renderAbsenList();
+      }
+    });
+
+    document.getElementById('btn-absen-kirim-grup').addEventListener('click', () => submitAbsen('group'));
+    document.getElementById('btn-absen-share-wa').addEventListener('click', () => submitAbsen('share'));
+    document.getElementById('btn-absen-simpan').addEventListener('click', () => submitAbsen('save'));
 
     document.querySelectorAll('#riwayat-jenis-filter .seg-btn').forEach((btn) => {
       btn.addEventListener('click', () => {

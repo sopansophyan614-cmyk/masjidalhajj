@@ -8,6 +8,7 @@ const { hashPassword } = require('./auth');
 const authRoutes = require('./routes/auth.routes');
 const santriRoutes = require('./routes/santri.routes');
 const setoranRoutes = require('./routes/setoran.routes');
+const absensiRoutes = require('./routes/absensi.routes');
 
 // Pastikan data awal (akun ustadz default & contoh santri) tersedia saat pertama dijalankan
 seedInitialData(hashPassword);
@@ -32,6 +33,7 @@ app.use(express.static(publicDir));
 app.use('/api/auth', authRoutes);
 app.use('/api/santri', santriRoutes);
 app.use('/api/setoran', setoranRoutes);
+app.use('/api/absensi', absensiRoutes);
 
 // Fallback ke index.html untuk navigasi halaman SPA/PWA
 app.get('*', (_req, res) => {
